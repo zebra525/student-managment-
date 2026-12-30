@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Student Management System</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f1f5f9;
+    padding: 30px;
+}
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+}
+
+header {
+    background: #1e3a8a;
+    color: white;
+    padding: 25px;
+    border-radius: 10px;
+    margin-bottom: 25px;
+}
+
+header h1 {
+    margin-bottom: 8px;
+}
+
+.cards {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+.card {
+    background: white;
+    padding: 25px;
+    flex: 1;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px #ddd;
+}
+
+.card h2 {
+    color: #1e3a8a;
+    font-size: 30px;
+    margin-top: 10px;
+}
+
+.form-section, .table-section {
+    background: white;
+    padding: 25px;
+    border-radius: 10px;
+    margin-bottom: 25px;
+}
+
+input {
+    padding: 12px;
+    width: 100%;
+    margin: 10px 0;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+
+button {
+    background: #2563eb;
+    color: white;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1e40af;
+}
+
+.delete-btn {
+    background: #dc2626;
+    padding: 8px 12px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+th, td {
+    padding: 14px;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+}
+
+th {
+    background: #eff6ff;
+}
+
+#search {
+    margin-top: 15px;
+}
+
+@media(max-width: 650px) {
+    body {
+        padding: 12px;
+    }
+
+    .cards {
+        flex-direction: column;
+    }
+
+    .table-section {
+        overflow-x: auto;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+    <h1>Student Management System</h1>
+    <p>Manage Student Records Easily</p>
+</header>
+
+<div class="cards">
+
+    <div class="card">
+        <p>Total Students</p>
+        <h2 id="total">0</h2>
+    </div>
+
+    <div class="card">
+        <p>System Status</p>
+        <h2 style="font-size:22px">Active</h2>
+    </div>
+
+</div>
+
+<div class="form-section">
+
+    <h2>Add New Student</h2>
+
+    <form id="studentForm">
+
+        <input
+        type="text"
+        id="name"
+        placeholder="Student Name"
+        required>
+
+        <input
+        type="email"
+        id="email"
+        placeholder="Student Email"
+        required>
+
+        <input
+        type="text"
+        id="course"
+        placeholder="Course"
+        required>
+
+        <button type="submit">Add Student</button>
+
+    </form>
+
+</div>
+
+<div class="table-section">
+
+    <h2>Student Records</h2>
+
+    <input
+    type="text"
+    id="search"
+    placeholder="Search students..."
+    >
+
+    <table>
+
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Course</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody id="studentList"></tbody>
+
+    </table>
+
+</div>
+
+</div>
+
+<script>
+
+// CONNECT TO SUPABASE
+
+const SUPABASE_URL = "https://pelbrwkowsfhdnvwbgxd.supabase.co";
+
+const SUPABASE_KEY = "sb_publishable_Q_Y4D45JjnToth27rgnVGQ_zdIRQZ4V";
+
+const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+
+// LOAD STUDENTS
+
+async function loadStudents() {
+
+    const { data, error } = await db
+        .from("students")
+        .select("*")
+        .order("id", { ascending: false });
+
+    if (error) {
+        alert("Error: " + error.message);
+        return;
+    }
+
+    displayStudents(data);
+
+}
+
+
+// DISPLAY STUDENTS
+
+function displayStudents(students) {
+
+    const list = document.getElementById("studentList");
+
+    list.innerHTML = "";
+
+    document.getElementById("total").innerText =
+        students.length;
+
+    students.forEach(student => {
+
+        const row = document.createElement("tr");
+
+        function addCell(value) {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.appendChild(cell);
+        }
+
+        addCell(student.id);
+        addCell(student.name);
+        addCell(student.email);
+        addCell(student.course);
+
+        const action = document.createElement("td");
+
+        const button = document.createElement("button");
+
+        button.innerText = "Delete";
+        button.className = "delete-btn";
+
+        button.onclick = () => deleteStudent(student.id);
+
+        action.appendChild(button);
+        row.appendChild(action);
+
+        list.appendChild(row);
+
+    });
+
+}
+
+
+// ADD STUDENT
+
+document.getElementById("studentForm")
+.addEventListener("submit", async function(e) {
+
+    e.preventDefault();
+
+    const name = document.getElementById("name").value;
+    const email = document.getElementById("email").value;
+    const course = document.getElementById("course").value;
+
+    const { error } = await db
+        .from("students")
+        .insert([
+            {
+                name: name,
+                email: email,
+                course: course
+            }
+        ]);
+
+    if (error) {
+
+        alert(error.message);
+
+    } else {
+
+        alert("Student Added Successfully!");
+
+        this.reset();
+
+        loadStudents();
+
+    }
+
+});
+
+
+// DELETE STUDENT
+
+async function deleteStudent(id) {
+
+    if (!confirm("Delete this student?")) return;
+
+    const { error } = await db
+        .from("students")
+        .delete()
+        .eq("id", id);
+
+    if (error) {
+
+        alert(error.message);
+
+    } else {
+
+        alert("Student Deleted!");
+
+        loadStudents();
+
+    }
+
+}
+
+
+// SEARCH STUDENTS
+
+document.getElementById("search")
+.addEventListener("input", async function() {
+
+    const value = this.value.toLowerCase();
+
+    const { data, error } = await db
+        .from("students")
+        .select("*")
+        .order("id", { ascending: false });
+
+    if (error) {
+        alert(error.message);
+        return;
+    }
+
+    const filtered = data.filter(student =>
+
+        student.name.toLowerCase().includes(value) ||
+        student.email.toLowerCase().includes(value) ||
+        student.course.toLowerCase().includes(value)
+
+    );
+
+    displayStudents(filtered);
+
+});
+
+
+// INITIALIZE APPLICATION
+
+loadStudents();
+
+</script>
+
+</body>
+</html>
